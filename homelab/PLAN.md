@@ -1,6 +1,6 @@
 # Homelab Plan
 
-Latest maintenance: [ordered host restarts and Apophis patching, 2026-11-30](docs/operations/maintenance-2026-11-30.md). Oneill and Carter completed verified restarts in that order. Apophis received 13 package changes and has zero eligible pending packages after a clean package audit; its guests remained running. All 18 monitoring targets and their probes are healthy, all five backup groups are fresh, and quorum/replication are healthy. **Apophis's new kernel requires an operator console reboot.** The [November 25 fleet maintenance record](docs/operations/maintenance-2026-11-25.md) retains the previous fleet-wide package checks and approved Actual image cleanup. HA appliance and pinned application upgrades remain separate work, along with the existing security-audit findings, recovery drills and backup-hardening decisions.
+Latest maintenance: [fleet package maintenance and controlled restarts, 2026-12-08](docs/operations/maintenance-2026-12-08.md). All 172 approved package changes completed across eleven machines; all 21 running apt targets have clean package audits and zero eligible pending packages/security updates. All eighteen guest patch timers remain active. Oneill and Carter completed verified host/guest restarts in that order; Seerr also completed its deliberate VM restart and VPN checks. All 18 monitoring targets and their probes are healthy, all five backup groups are fresh, and quorum/replication are healthy. **Apophis and management still require a reboot; perform Apophis's restart from the operator console.** The retained checkpoints and remaining restart checks are in the maintenance record. HA appliance and pinned application upgrades remain separate work, along with the existing security-audit findings, recovery drills and backup-hardening decisions.
 
 Latest incident/recovery (2026-11-16): Oneill stopped responding on November 15 around 20:28 AEDT;
 the operator restarted it on November 16. All seven containers, three Glance pages, 18 monitoring
@@ -29,7 +29,7 @@ that those catch-ups completed; all five recurring backup groups are fresh.
 
 ### apophis (Proxmox host)
 - Intel i7-8700T, **32 GB RAM** — restored to 32 GB on 2026-07-28 after the original Lenovo 16 GB SO-DIMM failed on 2026-07-22. ~500 GB SSD (**ZFS-on-root**, `rpool` 472 GB — migrated LVM-thin→ZFS in Phase 4b, 2026-06-25)
-- IP: YOUR_PROXMOX_IP — Proxmox VE 9.3.1, running kernel `7.0.14-30-pve` with newest installed kernel `7.0.14-31-pve`, verified on 2026-11-30. Eligible packages are current after 13 package changes. Host and guest identities were preserved during patching; the new kernel requires an operator console reboot, including management, Seerr and HA recovery afterward. **Cluster member** (2-node `homelab` with carter; ADR-009)
+- IP: YOUR_PROXMOX_IP — Proxmox VE 9.3.1, running kernel `7.0.14-31-pve` with newest installed kernel `7.0.14-32-pve`, verified on 2026-12-08. Eligible packages are current after 16 package changes. The host remained running during patching; the new kernel requires an operator console reboot, including management and HA recovery afterward. **Cluster member** (2-node `homelab` with carter; ADR-009)
 - **ZFS corruption recovery completed 2026-07-23:** VM 100 was restored from the validated July 21
   PBS image; VM 118's corrupt Apophis replica was fully recreated from Carter. The installed 16 GB
   DIMM passed two MemTest86 passes and the NVMe passed an extended self-test. A recovery scrub
@@ -75,7 +75,7 @@ that those catch-ups completed; all five recurring backup groups are fresh.
 
 ### oneill (KAMRUI Essenx E2, Proxmox host)
 - Intel N150, 4 cores / 4 threads, 16 GB RAM, single ~477 GB SSD (**ZFS-on-root**, `rpool` — ADR-009)
-- IP: YOUR_NUC_IP — Proxmox VE 9.2.41, running newest installed kernel `7.0.14-30-pve`, verified on 2026-11-25. Eligible packages are current; the host and all seven guests completed verified restarts and no reboot flag remains. **Standalone** (NOT a cluster member — ADR-009 revised 2026-06-22; the cluster is apophis + carter only)
+- IP: YOUR_NUC_IP — Proxmox VE 9.3.1, running newest installed kernel `7.0.14-32-pve`, verified on 2026-12-08. Eligible packages are current; the host and all seven guests completed verified restarts and no reboot flag remains. **Standalone** (NOT a cluster member — ADR-009 revised 2026-06-22; the cluster is apophis + carter only)
 - Firmware baseline (inventoried 2026-07-14): AMI BIOS `TWL_P0_AK_10_0108_AMI.15W` (2025-01-17), UEFI, Secure Boot disabled/platform Setup Mode. The purchase record identifies the machine as the KAMRUI Essenx E2 N150/16 GB/512 GB variant, but DMI contains only `Default string`; do not flash a BIOS unless KAMRUI confirms it is for this exact E2/N150 variant and firmware family. Settings and recovery behavior are recorded in the runbook.
 - The low-power "simple services" node, offloading apophis (ADR-009 hardware roadmap)
 
@@ -91,7 +91,7 @@ that those catch-ups completed; all five recurring backup groups are fresh.
 
 ### carter (ThinkStation P330 Tiny type 30CE, Proxmox host — cluster member)
 - Intel i5-8500 (6c/6t, Coffee Lake — matched to apophis for live migration), **32 GB RAM**, ~256 GB SSD (**ZFS-on-root**, `rpool`)
-- IP: YOUR_CARTER_IP — Proxmox VE 9.2.41, running newest installed kernel `7.0.14-30-pve`, verified on 2026-11-25. Eligible packages are current; the host and its four running guests completed verified restarts, two-vote quorum recovered automatically and no reboot flags remain. Cold VMs 128/201 remain stopped. **Cluster member** (2-node `homelab` with apophis; ADR-009). Arrived 2026-06-22.
+- IP: YOUR_CARTER_IP — Proxmox VE 9.3.1, running newest installed kernel `7.0.14-32-pve`, verified on 2026-12-08. Eligible packages are current; the host and its four running guests completed verified restarts, two-vote quorum recovered automatically and no reboot flags remain. Vaultwarden and Actual run their newest installed Ubuntu kernel `6.8.0-155-generic`. Cold VMs 128/201 remain stopped. **Cluster member** (2-node `homelab` with apophis; ADR-009). Arrived 2026-06-22.
 - Firmware updated and confirmed live 2026-07-19: BIOS `M1UKT79A`, DMI release date `2026-03-12`, machine type/model `30CES0DW00`. This is Lenovo's current model-compatible recommended release (package published 2026-03-30). The operator confirmed the recorded BIOS settings survived the update; controlled warm-reboot validation passed during maintenance on 2026-10-09.
 - Role: primary home for Vaultwarden + 2nd DNS resolver + Actual Budget + cold independent management. VM 118 replicates Carter→Apophis; Carter is the replica target for Apophis-owned VM 200. **Backup decision:** reproducible by reinstall + rejoin (4b runbook); no PBS image (hosts aren't imaged).
 
