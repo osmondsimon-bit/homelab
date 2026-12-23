@@ -960,6 +960,16 @@ installed hash/package, root ownership, non-setuid mode, normal user namespace b
 AppArmor profiles and unchanged sysctls before declaring the transition complete. Never weaken
 sandbox policy to make a package test pass.
 
+### Package-cache cleanup on ZFS hosts
+
+To review cached package downloads, use `du -sh /var/cache/apt/archives` and
+`apt-get --simulate clean`. After operator approval, `apt-get clean` removes cached downloads
+while preserving installed packages. Compare `zpool list` and
+`zfs list -o name,used,referenced,usedbysnapshots` before and after cleanup: retained maintenance
+snapshots can keep the removed cache blocks allocated. Report cache bytes removed separately
+from physical pool space reclaimed. Snapshot retirement needs its own exact-scope approval;
+preserve existing rollback and replication checkpoints during a cache-only cleanup.
+
 ### Docker VM image cleanup
 
 After application updates, review `sudo docker system df`, `sudo docker image ls --no-trunc`,
