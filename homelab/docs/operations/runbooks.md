@@ -1006,6 +1006,24 @@ systemctl list-timers homelab-maintenance-reminder.timer  # on mgmt-vm; confirm 
 curl -s 'http://YOUR_MONITORING_IP:9090/api/v1/query?query=homelab_reboot_required'
 ```
 
+If `MaintenanceAuditStale` fires despite a successful collector run, compare the audit timestamp
+with the host's current clock and boot journal before treating it as a failed service:
+
+```bash
+timedatectl show -p NTPSynchronized -p TimeUSec
+journalctl -b -u chrony -u homelab-maintenance.service --no-pager
+systemctl list-timers --all homelab-maintenance.timer
+grep '^homelab_maintenance_last_check_timestamp_seconds' /var/lib/prometheus/node-exporter/homelab_maintenance.prom
+```
+
+On 2026-12-23, Carter's boot clock was in April when the collector completed. Chrony subsequently
+stepped the clock forward to December, leaving a successful audit with a stale timestamp until
+the next daily run. Once time synchronization is confirmed, run
+`systemctl start homelab-maintenance.service` and verify its successful exit, a current audit
+timestamp, and alert clearance in Prometheus and Alertmanager after their next scrape/evaluation.
+Check `hwclock --show --utc` against the synchronized system clock; investigate RTC persistence
+if incorrect boot time recurs. Refreshing the audit does not upgrade packages or reboot the host.
+
 ---
 
 ## Backups (PBS + Home Assistant) — ADR-012
